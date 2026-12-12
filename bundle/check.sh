@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Checks a bundled CREST on its own: its version, then a conformer search on n-butane run the
-# way Molion runs it (the environment qc_tools.environment gives a run), on one thread and on
-# two. Each must end normally with anti and gauche butane, gauche about 0.6 kcal/mol above
+# way the application runs it (the environment its qc_tools.environment gives a run), on one
+# thread and on two. Each must end normally with anti and gauche butane, gauche about 0.6 kcal/mol above
 # anti. Every run is tried; any failure fails the check.
 #
-#     molion/check.sh <path to crest/bin/crest or crest.exe>
+#     bundle/check.sh <path to crest/bin/crest or crest.exe>
 #
 # CHECK_INPUT, when set, is written to each run's folder as input.toml and passed with --input.
 set -uo pipefail

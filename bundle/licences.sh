@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Copies the licence files of CREST, of every subproject linked into it (the git submodules in
-# subprojects/) and of the libraries molion/deps.txt pins (deps/) to <dir>/<project>/.
+# subprojects/) and of the libraries bundle/deps.txt pins (deps/) to <dir>/<project>/.
 #
-#     molion/licences.sh <dir>
+#     bundle/licences.sh <dir>
 set -euo pipefail
 
 out="$1"

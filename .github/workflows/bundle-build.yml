@@ -1,29 +1,30 @@
-# Builds this branch's CREST for Molion on macOS arm64, Linux x64 and Windows x64, each into one
-# folder that runs on its own (crest/{bin,lib,licenses}), and publishes them as the assets of a
-# release, with the source they were built from.
+# Builds this branch's CREST on macOS arm64, Linux x64 and Windows x64, each into one folder
+# that runs on its own (crest/{bin,lib,licenses}) for an application to bundle, and publishes
+# them as the assets of a release, with the source they were built from.
 #
-# The libraries tblite fetches at configure time are pinned (molion/deps.txt) and handed to
+# The libraries tblite fetches at configure time are pinned (bundle/deps.txt) and handed to
 # FetchContent, so nothing is fetched then. macOS and Linux use conda-forge's gfortran and
 # OpenBLAS (Linux: glibc 2.17 or newer); Windows uses MSYS2's UCRT64 gfortran, with each DLL it
-# loads beside crest.exe. Each bundle is checked on its own (molion/check.sh): a butane
-# conformer search on one and two threads, as Molion runs it, with and without an input file.
+# loads beside crest.exe. Each bundle is checked on its own (bundle/check.sh): a butane
+# conformer search on one and two threads, as the application runs it, with and without an
+# input file.
 #
-# A push of a tag `molion-*` builds and makes that tag's release; a push to the branch only
+# A push of a tag `bundle-*` builds and makes that tag's release; a push to the branch only
 # builds.
-name: Molion build
+name: Bundle build
 
 on:
   push:
-    branches: [molion]
-    tags: ['molion-*']
+    branches: [bundle]
+    tags: ['bundle-*']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  # An input file that names no structure: Molion's Windows builds once passed one, and
-  # v3.0.2 died on it (allocating gigabytes for a structure it had not read yet)
+  # An input file that names no structure: the application's Windows builds once passed one,
+  # and v3.0.2 died on it (allocating gigabytes for a structure it had not read yet)
   UNNAMED_INPUT: omp_nested = false
 
 jobs:
@@ -58,7 +59,7 @@ jobs:
           init-shell: bash
 
       - name: Fetch pinned dependencies
-        run: bash molion/fetch-deps.sh
+        run: bash bundle/fetch-deps.sh
 
       # Each project's finders read <project>-dependency-method: only sources, never a package
       # the environment might hold. C as gnu17, since GCC 15 defaults to C23.
@@ -86,15 +87,15 @@ jobs:
       - name: Bundle
         shell: bash -el {0}
         run: |
-          python molion/bundle.py --program _build/crest --prefix "$CONDA_PREFIX" --out dist
-          bash molion/licences.sh dist/crest/licenses/source
+          python bundle/bundle.py --program _build/crest --prefix "$CONDA_PREFIX" --out dist
+          bash bundle/licences.sh dist/crest/licenses/source
           git rev-parse HEAD > dist/crest/COMMIT.txt
 
       - name: Runs from the bundle alone
-        run: env -i HOME="$HOME" PATH=/usr/bin:/bin bash molion/check.sh "$PWD/dist/crest/bin/crest"
+        run: env -i HOME="$HOME" PATH=/usr/bin:/bin bash bundle/check.sh "$PWD/dist/crest/bin/crest"
 
       - name: Runs with an input file that names no structure
-        run: env -i HOME="$HOME" PATH=/usr/bin:/bin CHECK_INPUT="$UNNAMED_INPUT" bash molion/check.sh "$PWD/dist/crest/bin/crest"
+        run: env -i HOME="$HOME" PATH=/usr/bin:/bin CHECK_INPUT="$UNNAMED_INPUT" bash bundle/check.sh "$PWD/dist/crest/bin/crest"
 
       - name: Package
         run: |
@@ -103,7 +104,7 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then
             needed=$(objdump -T dist/crest/bin/crest dist/crest/lib/* | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)
             echo "glibc needed: $needed"
-            # Molion's Linux package runs on glibc 2.17 or newer
+            # The Linux package that ships it runs on glibc 2.17 or newer
             test "$(printf '%s\nGLIBC_2.17\n' "$needed" | sort -V | tail -1)" = GLIBC_2.17
           fi
           du -sh dist/crest crest-${{ matrix.platform }}.zip
@@ -158,10 +159,10 @@ jobs:
             mingw-w64-ucrt-x86_64-openblas
 
       - name: Fetch pinned dependencies
-        run: bash molion/fetch-deps.sh
+        run: bash bundle/fetch-deps.sh
 
       # _WIN32 reaches the Fortran preprocessor (the Windows code paths); the main thread gets a
-      # 16 MB stack instead of Windows's 1 MB, as Molion's xtb does
+      # 16 MB stack instead of Windows's 1 MB, as the bundled xtb does
       - name: Build
         run: |
           deps="$(cygpath -m "$PWD/deps")"
@@ -191,15 +192,15 @@ jobs:
             pacman -Qlq "$package" | grep -E '/share/licenses/.+[^/]$' | xargs -r -I{} cp {} "dist/crest/licenses/$package/"
           done
           ls dist/crest/bin dist/crest/licenses
-          bash molion/licences.sh dist/crest/licenses/source
+          bash bundle/licences.sh dist/crest/licenses/source
           git rev-parse HEAD > dist/crest/COMMIT.txt
 
       # Only Windows's own folders on PATH, so a DLL left behind fails here
       - name: Runs from the bundle alone
-        run: PATH=/usr/bin:/c/Windows/System32:/c/Windows bash molion/check.sh "$PWD/dist/crest/bin/crest.exe"
+        run: PATH=/usr/bin:/c/Windows/System32:/c/Windows bash bundle/check.sh "$PWD/dist/crest/bin/crest.exe"
 
       - name: Runs with an input file that names no structure
-        run: PATH=/usr/bin:/c/Windows/System32:/c/Windows CHECK_INPUT="$UNNAMED_INPUT" bash molion/check.sh "$PWD/dist/crest/bin/crest.exe"
+        run: PATH=/usr/bin:/c/Windows/System32:/c/Windows CHECK_INPUT="$UNNAMED_INPUT" bash bundle/check.sh "$PWD/dist/crest/bin/crest.exe"
 
       - name: Package
         run: |
@@ -216,7 +217,7 @@ jobs:
             crest-*.sha256
 
   release:
-    if: startsWith(github.ref, 'refs/tags/molion-')
+    if: startsWith(github.ref, 'refs/tags/bundle-')
     needs: [unix, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -231,5 +232,5 @@ jobs:
         run: |
           ls -l
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "CREST built for Molion from commit $GITHUB_SHA of the molion branch; see molion/README.md on this tag. crest-source.tar.xz is the source of every build here, its submodules and pinned libraries included." \
+            --notes "CREST built from commit $GITHUB_SHA of the bundle branch; see bundle/README.md on this tag. crest-source.tar.xz is the source of every build here, its submodules and pinned libraries included." \
             crest-*.zip crest-*.sha256 crest-source.tar.xz

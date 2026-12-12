@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turns a CREST built against a conda-forge environment into a folder that runs on its own.
 
-    python molion/bundle.py --program <built crest> --prefix <conda env> --out <dir>
+    python bundle/bundle.py --program <built crest> --prefix <conda env> --out <dir>
 
 CREST built with conda-forge's gfortran links to shared libraries in the environment (OpenBLAS,
 libgfortran, the OpenMP runtime...). This copies CREST and every library it loads from the
@@ -15,8 +15,8 @@ environment into <out>/crest/{bin,lib}, so the folder runs with no conda install
 
 It also copies the licence files of every conda package a copied file came from. The libraries
 kept in crest/lib (not a lib/ shared with other programs) mean this CREST never replaces
-another program's copy of libgfortran or OpenBLAS (Molion's xtb keeps its own in xtb/lib).
-Adapted from tankaynar/xtb's molion/bundle.py; run by .github/workflows/molion-build.yml
+another program's copy of libgfortran or OpenBLAS (the bundled xtb keeps its own in xtb/lib).
+Adapted from tankaynar/xtb's bundle/bundle.py; run by .github/workflows/bundle-build.yml
 (Windows is bundled there, from MSYS2). Standard library only, plus patchelf on Linux.
 """
 
